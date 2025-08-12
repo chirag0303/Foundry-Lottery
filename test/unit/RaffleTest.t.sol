@@ -6,7 +6,7 @@ import {Raffle} from "src/Raffle.sol";
 import {HelperConfig} from "script/HelperConfig.s.sol";
 import {DeployRaffle} from "script/DeployRaffle.s.sol";
 import {Vm} from "forge-std/Vm.sol";
-import {console} from "forge-std/Script.sol";
+import {VRFCoordinatorV2_5Mock} from "@chainlink/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
 
 contract RaffleTest is Test {
     HelperConfig public helperConfig;
@@ -161,11 +161,58 @@ contract RaffleTest is Test {
         vm.recordLogs();
         raffle.PerformUpKeep("");
         Vm.Log[] memory entries = vm.getRecordedLogs();
-        bytes32 requestId = entries[0].topics[0];
+        bytes32 requestId = entries[1].topics[1];
 
         //Assert
         Raffle.RaffleState raffleState = raffle.getRaffleState();
         assert(uint256(requestId) > 0);
         assert(uint256(raffleState) == 1);
+    } 
+
+    ///////////////// fulfill random words /////////////////
+
+
+    // fuzz testing by passing a parameter in header and setting no. of runs in foundry.toml
+    function testFulfillRandomWordsAfterPerformUpKeep(uint256 fuzzWord) public raffleEntered {
+
+        vm.expectRevert(VRFCoordinatorV2_5Mock.InvalidRequest.selector);
+        VRFCoordinatorV2_5Mock(vrfCoordinator).fulfillRandomWords(fuzzWord,address(raffle));
+    }
+
+    // one Giant Test
+
+    function testContractPicksWinnerResetsAndSendsMoney() public raffleEntered {
+
+        //Arrange
+
+        address expectedWinner = address(1);
+
+        for (uint256 i = 1; i<4; i++){ // total 4 players 
+            address newPlayer = address(uint160(i));
+            hoax(newPlayer, 1 ether);
+            raffle.enterRaffle{value: entranceFee}();
+        }
+        uint256 startingTimeStamp = raffle.getLastTimeStamp();
+        uint256 winnerStartingBal = expectedWinner.balance;
+
+        //Act
+        vm.recordLogs();
+        raffle.PerformUpKeep("");
+        Vm.Log[] memory entries = vm.getRecordedLogs();
+        bytes32 requestId = entries[1].topics[1];
+        VRFCoordinatorV2_5Mock(vrfCoordinator).fulfillRandomWords(uint256(requestId), address(raffle));
+
+        //Assert
+
+        uint256 lastTimeStamp = raffle.getLastTimeStamp();
+        address recentWinner = raffle.getRecentWinner();
+        uint256 winnerBal = recentWinner.balance;
+        Raffle.RaffleState state = raffle.getRaffleState();
+        uint256 prize = entranceFee * 4;
+
+        assert(lastTimeStamp >= startingTimeStamp);
+        assert(recentWinner == expectedWinner);
+        assert(uint256(state) == 0);
+        assert(winnerBal == winnerStartingBal + prize);
     }
 }

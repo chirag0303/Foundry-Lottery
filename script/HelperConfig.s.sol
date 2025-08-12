@@ -63,9 +63,9 @@ contract HelperConfig is Script{
         }
 
         vm.startBroadcast();
-        VRFCoordinatorV2_5Mock vrfCoordinatorMock = new VRFCoordinatorV2_5Mock(0.25 ether, 1e9, 4e15);
+        VRFCoordinatorV2_5Mock vrfCoordinatorMock = new VRFCoordinatorV2_5Mock(0.25 ether , 1e9, 4e15);
         LinkToken linkAdd = new LinkToken();
-
+        uint256 subscriptionId = vrfCoordinatorMock.createSubscription();
         vm.stopBroadcast();
 
         networkConfig = NetworkConfig({
@@ -74,7 +74,7 @@ contract HelperConfig is Script{
             vrfCoordinator: address(vrfCoordinatorMock),
             gasLane: 0x787d74caea10b2b357790d5b5247c2f63d1d91572a9846f780606e4d953677ae, //doesn't matter 
             callbackGasLimit: 500000, //doesn't matter Mock contract
-            subscriptionId: 0,
+            subscriptionId: subscriptionId,
             link: address(linkAdd)
         });
         return networkConfig;
