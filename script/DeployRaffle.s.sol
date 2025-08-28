@@ -23,11 +23,11 @@ contract DeployRaffle is Script {
         }
 
         FundSubscription fundSubs = new FundSubscription();
-        fundSubs.fundSubscription(config.vrfCoordinator, config.subscriptionId, config.link);
+        fundSubs.fundSubscription(config.vrfCoordinator, config.subscriptionId, config.link, config.account);
 
 
 
-        vm.startBroadcast();
+        vm.startBroadcast(config.account);
         Raffle raffle = new Raffle(
             config.entranceFee,
             config.interval,
@@ -41,7 +41,7 @@ contract DeployRaffle is Script {
 
         // adding address of contract raffle as consumer
         AddConsumer addConsumer = new AddConsumer();
-        addConsumer.addConsumer(address(raffle), config.subscriptionId, config.vrfCoordinator);
+        addConsumer.addConsumer(address(raffle), config.subscriptionId, config.vrfCoordinator, config.account);
 
         return (raffle, helperConfig);
     }

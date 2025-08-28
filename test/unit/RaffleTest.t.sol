@@ -17,6 +17,7 @@ contract RaffleTest is Test {
 
     address public PLAYER = makeAddr("player");
     uint256 public constant STARTING_PLAYER_BAL = 10 ether;
+    uint256 public constant LOCAL_CHAIN_ID = 31337;
 
     uint256 entranceFee;
     uint256 interval;
@@ -171,17 +172,25 @@ contract RaffleTest is Test {
 
     ///////////////// fulfill random words /////////////////
 
+    modifier skipFork() {
+        if (block.chainid != LOCAL_CHAIN_ID){
+            return;
+        }
+        _;
+    }
+
 
     // fuzz testing by passing a parameter in header and setting no. of runs in foundry.toml
-    function testFulfillRandomWordsAfterPerformUpKeep(uint256 fuzzWord) public raffleEntered {
+    function testFulfillRandomWordsAfterPerformUpKeep(uint256 fuzzWord) public raffleEntered skipFork{
 
         vm.expectRevert(VRFCoordinatorV2_5Mock.InvalidRequest.selector);
         VRFCoordinatorV2_5Mock(vrfCoordinator).fulfillRandomWords(fuzzWord,address(raffle));
+        
     }
 
     // one Giant Test
 
-    function testContractPicksWinnerResetsAndSendsMoney() public raffleEntered {
+    function testContractPicksWinnerResetsAndSendsMoney() public raffleEntered skipFork {
 
         //Arrange
 
